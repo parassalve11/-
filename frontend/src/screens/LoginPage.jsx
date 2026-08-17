@@ -1,0 +1,104 @@
+import { BellRing, FileText, Phone, ShieldCheck, Sparkles } from "lucide-react";
+import { useState } from "react";
+
+import { PatientShell } from "../components/layout/PatientShell";
+import { useAppDispatch } from "../hooks";
+import { apiRequest } from "../lib/api";
+import { sessionEstablished } from "../store";
+
+function LoginPage() {
+  const dispatch = useAppDispatch();
+  const [step, setStep] = useState("phone");
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [consentGiven, setConsentGiven] = useState(false);
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const phoneValid = phone.length === 10;
+  const formattedPhone = `+91${phone}`;
+
+  async function sendOtp(event) {
+    event.preventDefault();
+    setError("");
+    if (!phoneValid || !consentGiven) return;
+    setIsSubmitting(true);
+    try {
+      await apiRequest("/auth/send-otp", { method: "POST", body: { phone: formattedPhone } });
+      setStep("otp");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not send the OTP.");
+    } finally { setIsSubmitting(false); }
+  }
+
+  async function verifyOtp(event) {
+    event.preventDefault();
+    setError("");
+    if (otp.length !== 6) return;
+    setIsSubmitting(true);
+    try {
+      const result = await apiRequest("/auth/verify-otp", { method: "POST", body: { phone: formattedPhone, otp } });
+      let nextUser = result.user;
+      if (nextUser.role === "patient" && consentGiven && !nextUser.consentGiven) {
+        nextUser = (await apiRequest("/users/me", { method: "PATCH", token: result.token, body: { consentGiven: true } })).user;
+      }
+      dispatch(sessionEstablished({ token: result.token, user: nextUser }));
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not verify the OTP.");
+    } finally { setIsSubmitting(false); }
+  }
+
+  return (
+    <PatientShell bottomNav={false}>
+      <div className="flex min-h-screen flex-col sm:min-h-[812px]">
+        <div className="gradient-clinical relative px-6 pb-10 pt-14 text-primary-foreground">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary-foreground/12 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"><ShieldCheck className="h-3.5 w-3.5" /> DPDP-compliant</div>
+          <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-tight">Swasthya</h1>
+          <p className="mt-1 font-marathi text-[15px] text-primary-foreground/80">तुमचा रिपोर्ट, सोप्या भाषेत</p>
+          <p className="mt-4 max-w-[19rem] text-[13.5px] leading-relaxed text-primary-foreground/80">Upload your pathology report and understand it in plain language — across Allopathy and five AYUSH systems.</p>
+          <div className="mt-6 flex gap-2">
+            {[{ icon: FileText, label: "Scan report" }, { icon: Sparkles, label: "AI explains" }, { icon: BellRing, label: "Test reminder" }].map(({ icon: Icon, label }) => (
+              <div className="flex-1 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 p-3" key={label}><Icon className="h-4 w-4" /><p className="mt-2 text-[11px] font-semibold leading-tight">{label}</p></div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 rounded-t-[2rem] bg-background px-6 pb-10 pt-7">
+          {step === "phone" ? (
+            <form onSubmit={sendOtp}>
+              <h2 className="text-lg font-bold tracking-tight">Sign in with your mobile number</h2>
+              <p className="mt-1 text-[13px] text-muted-foreground">We&apos;ll send a 6-digit OTP. No passwords to remember.</p>
+              <div className="mt-6">
+                <label className="text-[12px] font-semibold text-muted-foreground" htmlFor="phone">Mobile number</label>
+                <div className="mt-2 flex items-center gap-2 rounded-2xl border border-input bg-card px-4 py-1 shadow-sm focus-within:border-ring">
+                  <Phone className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="text-sm font-semibold text-muted-foreground">+91</span>
+                  <input autoComplete="tel-national" className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 text-base font-semibold outline-none placeholder:text-muted-foreground/60" id="phone" inputMode="numeric" maxLength={10} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ""))} placeholder="98765 43210" required value={phone} />
+                </div>
+              </div>
+              <label className="mt-6 flex items-start gap-3 rounded-2xl border border-border bg-muted p-4">
+                <input checked={consentGiven} className="mt-0.5 h-4 w-4 shrink-0 appearance-none rounded-full border border-primary bg-card checked:bg-primary" onChange={(event) => setConsentGiven(event.target.checked)} required type="checkbox" />
+                <span className="text-[12.5px] leading-relaxed text-muted-foreground">I consent to AI-based analysis of my uploaded health reports.<span className="mt-1 block text-[11px]">Stored with a timestamp. You can delete your data anytime.</span></span>
+              </label>
+              {error && <p className="mt-4 rounded-2xl bg-destructive-soft px-4 py-3 text-[12px] text-destructive" role="alert">{error}</p>}
+              <button className="tap mt-6 h-13 w-full rounded-2xl bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-50" disabled={!phoneValid || !consentGiven || isSubmitting} type="submit">{isSubmitting ? "Sending…" : "Send OTP"}</button>
+            </form>
+          ) : (
+            <form onSubmit={verifyOtp}>
+              <h2 className="text-lg font-bold tracking-tight">Enter the 6-digit code</h2>
+              <p className="mt-1 text-[13px] text-muted-foreground">Sent to +91 {phone.slice(0, 5)} {phone.slice(5)}</p>
+              <div className="relative mt-7">
+                <div aria-hidden className="flex justify-center gap-2">{Array.from({ length: 6 }).map((_, index) => <span className={`grid h-13 w-11 place-items-center rounded-xl border border-input bg-card text-lg font-bold ${otp.length === index ? "border-primary ring-2 ring-primary/15" : ""}`} key={index}>{otp[index] ?? ""}</span>)}</div>
+                <input aria-label="6-digit verification code" autoComplete="one-time-code" className="absolute inset-0 h-full w-full opacity-0" inputMode="numeric" maxLength={6} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} value={otp} />
+              </div>
+              <p className="mt-4 text-center text-[12px] text-muted-foreground">Didn&apos;t get it? <button className="font-semibold text-primary" onClick={() => setStep("phone")} type="button">Resend OTP</button></p>
+              {error && <p className="mt-4 rounded-2xl bg-destructive-soft px-4 py-3 text-[12px] text-destructive" role="alert">{error}</p>}
+              <button className="tap mt-7 h-13 w-full rounded-2xl bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-50" disabled={otp.length !== 6 || isSubmitting} type="submit">{isSubmitting ? "Verifying…" : "Verify & continue"}</button>
+              <button className="mt-2 w-full rounded-2xl py-2 text-[13px] font-semibold text-muted-foreground" onClick={() => { setStep("phone"); setOtp(""); setError(""); }} type="button">Change number</button>
+            </form>
+          )}
+        </div>
+      </div>
+    </PatientShell>
+  );
+}
+
+export { LoginPage };

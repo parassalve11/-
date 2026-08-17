@@ -1,0 +1,231 @@
+openapi: 3.1.0
+info:
+  title: Swasthya LIMS/HMIS API
+  version: 1.0.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: |
+    Submit consented pathology reports for processing and retrieve privacy-limited status.
+    API keys and webhook signing secrets are partner-specific and must be stored as secrets.
+servers:
+  - url: /api/lims/v1
+    description: Current Swasthya API host
+tags:
+  - name: Reports
+    description: Partner report submission and status operations.
+security:
+  - ApiKeyAuth: []
+paths:
+  /reports:
+    post:
+      tags: [Reports]
+      operationId: submitReport
+      summary: Submit a pathology report
+      description: |
+        The partner asserts that explicit AI-processing consent was collected from the patient.
+        `externalReportId` is an idempotency key scoped to the authenticated partner.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, metadata]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF, JPEG, or PNG, maximum 10 MB.
+                metadata:
+                  type: string
+                  contentMediaType: application/json
+                  description: JSON-serialized LimsSubmissionMetadata.
+                  examples:
+                    - '{"externalReportId":"LAB-2026-0001","externalPatientId":"PAT-100","reportType":"Complete Blood Count","patient":{"phone":"+919876543210","name":"Synthetic Patient","email":"synthetic@example.test","age":42,"gender":"female"},"consent":{"obtained":true,"obtainedAt":"2026-07-29T10:30:00.000Z","noticeVersion":"lab-ai-consent-v1"}}'
+      responses:
+        '202':
+          description: Accepted for processing.
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Relative status resource URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LimsReportResponse'
+        '200':
+          description: Existing report returned for a repeated externalReportId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LimsReportResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /reports/{reportId}/status:
+    get:
+      tags: [Reports]
+      operationId: getReportStatus
+      summary: Get processing and webhook status
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-fA-F0-9]{24}$'
+      responses:
+        '200':
+          description: Partner-owned report status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LimsReportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Report does not exist or belongs to another partner.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+webhooks:
+  reportProcessingResult:
+    post:
+      operationId: receiveReportProcessingResult
+      summary: Processing completion callback
+      description: |
+        Sent to the registered partner webhook URL. Verify
+        `X-Swasthya-Signature` as HMAC-SHA256 over
+        `<X-Swasthya-Timestamp>.<raw request body>`. Reject stale timestamps and deduplicate
+        using `X-Swasthya-Event-Id`.
+      parameters:
+        - name: X-Swasthya-Event-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Swasthya-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-Swasthya-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: '^sha256=[a-f0-9]{64}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookEvent'
+      responses:
+        '204':
+          description: Event accepted.
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  responses:
+    BadRequest:
+      description: Invalid metadata or file.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unauthorized:
+      description: Missing, invalid, or inactive API key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
+    LimsReportResponse:
+      type: object
+      required: [report]
+      properties:
+        report:
+          $ref: '#/components/schemas/LimsReportStatus'
+    LimsReportStatus:
+      type: object
+      required:
+        - reportId
+        - externalReportId
+        - processingStatus
+        - hasCriticalValues
+        - webhook
+      properties:
+        reportId:
+          type: string
+        externalReportId:
+          type: [string, 'null']
+        processingStatus:
+          type: string
+          enum: [uploaded, processing, completed, failed]
+        reportType:
+          type: [string, 'null']
+        clinicalStatus:
+          type: [string, 'null']
+          enum: [Normal, Borderline, Critical, null]
+        hasCriticalValues:
+          type: boolean
+        nextFollowUpDate:
+          type: [string, 'null']
+          format: date-time
+        processingCompletedAt:
+          type: [string, 'null']
+          format: date-time
+        errorCode:
+          type: [string, 'null']
+        disclaimer:
+          type: [string, 'null']
+        webhook:
+          type: object
+          required: [status, attempts, deliveredAt]
+          properties:
+            status:
+              type: string
+              enum: [not_applicable, pending, sending, delivered, failed]
+            attempts:
+              type: integer
+              minimum: 0
+            deliveredAt:
+              type: [string, 'null']
+              format: date-time
+    WebhookEvent:
+      type: object
+      required: [id, type, createdAt, data]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [report.processing.completed, report.processing.failed]
+        createdAt:
+          type: string
+          format: date-time
+        data:
+          $ref: '#/components/schemas/LimsReportStatus'

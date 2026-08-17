@@ -1,0 +1,33 @@
+{
+  "name": "backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "check": "node --check src/index.js",
+    "test:ocr": "node scripts/ocr-smoke.js",
+    "partner:create": "node scripts/create-lab-partner.js"
+  },
+  "dependencies": {
+    "@google-cloud/vision": "^5.3.7",
+    "@napi-rs/canvas": "^1.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "jose": "^6.2.4",
+    "libphonenumber-js": "^1.13.9",
+    "mongoose": "^8.16.5",
+    "multer": "^2.2.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^9.0.3",
+    "openai": "^6.49.0",
+    "pdf-to-img": "^6.2.0",
+    "pdfjs-dist": "^5.6.205",
+    "tesseract.js": "^7.0.0",
+    "twilio": "^6.0.2",
+    "uploadthing": "^7.7.4",
+    "zod": "^4.0.14"
+  }
+}
