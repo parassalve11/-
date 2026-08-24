@@ -27,8 +27,12 @@ async function startServer() {
   process.once("SIGTERM", shutdown);
 }
 startServer().catch((error) => {
+  // Startup failures are configuration or connectivity problems, and the messages
+  // name variables rather than carrying their values, so they are safe to log.
+  // Without the message a failed deploy only reports `{ name: 'Error' }`.
   console.error("Swasthya API failed to start", {
-    name: error instanceof Error ? error.name : "UnknownError"
+    name: error instanceof Error ? error.name : "UnknownError",
+    message: error instanceof Error ? error.message : String(error)
   });
   process.exitCode = 1;
 });
