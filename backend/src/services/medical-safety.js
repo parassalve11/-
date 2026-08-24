@@ -57,9 +57,12 @@ const UNSAFE_OUTPUT_PATTERNS = [
   /\b(?:start|stop|discontinue|increase|decrease|take|use)\b.{0,30}\bmedicat(?:ion|ions|e)\b/i,
   /\b(?:metformin|insulin|atorvastatin|rosuvastatin|amlodipine|telmisartan|losartan|warfarin|aspirin|levothyroxine|prednisone|azithromycin|amoxicillin)\b/i
 ];
+function containsUnsafeText(value) {
+  return UNSAFE_OUTPUT_PATTERNS.some((pattern) => pattern.test(value ?? ""));
+}
 function containsUnsafeMedicalAdvice(value) {
   const combined = [value.explanation, ...Object.values(value.pathyGuidance)].join("\n");
-  return UNSAFE_OUTPUT_PATTERNS.some((pattern) => pattern.test(combined));
+  return containsUnsafeText(combined);
 }
 function safeFallbackGuidance(status) {
   const urgent = status === "Critical" ? " One or more results may be in a dangerous range. Seek immediate medical attention." : "";
@@ -77,6 +80,7 @@ function safeFallbackGuidance(status) {
 }
 export {
   containsUnsafeMedicalAdvice,
+  containsUnsafeText,
   determineParameterFlag,
   enforceDeterministicFlags,
   safeFallbackGuidance,

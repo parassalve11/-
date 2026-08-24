@@ -1,7 +1,7 @@
 import { Schema, model } from "mongoose";
 const auditLogSchema = new Schema(
   {
-    reportId: { type: Schema.Types.ObjectId, ref: "Report", required: true, index: true },
+    reportId: { type: Schema.Types.ObjectId, ref: "Report", default: null, index: true },
     action: {
       type: String,
       enum: [
@@ -9,6 +9,7 @@ const auditLogSchema = new Schema(
         "AI_HEADER_PARSING",
         "AI_PARAMETER_PARSING",
         "AI_INTERPRETATION",
+        "AI_CHAT",
         "CRITICAL_NOTIFICATION",
         "FOLLOW_UP_REMINDER",
         "LIMS_WEBHOOK_DELIVERY",

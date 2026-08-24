@@ -49,23 +49,23 @@ function LoginPage() {
 
   return (
     <PatientShell bottomNav={false}>
-      <div className="flex min-h-screen flex-col sm:min-h-[812px]">
-        <div className="gradient-clinical relative px-6 pb-10 pt-14 text-primary-foreground">
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary-foreground/12 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"><ShieldCheck className="h-3.5 w-3.5" /> DPDP-compliant</div>
-          <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-tight">Swasthya</h1>
-          <p className="mt-1 font-marathi text-[15px] text-primary-foreground/80">तुमचा रिपोर्ट, सोप्या भाषेत</p>
-          <p className="mt-4 max-w-[19rem] text-[13.5px] leading-relaxed text-primary-foreground/80">Upload your pathology report and understand it in plain language — across Allopathy and five AYUSH systems.</p>
-          <div className="mt-6 flex gap-2">
+      <div className="flex min-h-screen flex-col sm:min-h-[812px] md:grid md:min-h-[38rem] md:grid-cols-[1.08fr_0.92fr] lg:min-h-[40rem]">
+        <div className="gradient-clinical relative px-6 pb-10 pt-14 text-primary-foreground md:flex md:flex-col md:justify-center md:px-8 md:pb-14 md:pt-14 lg:px-12 xl:px-16">
+          <div className="inline-flex self-start items-center gap-2 rounded-full bg-primary-foreground/12 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"><ShieldCheck className="h-3.5 w-3.5" /> DPDP-compliant</div>
+          <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-tight md:text-[42px] lg:text-[48px]">Swasthya</h1>
+          <p className="mt-1 font-marathi text-[15px] text-primary-foreground/80 md:text-[17px]">तुमचा रिपोर्ट, सोप्या भाषेत</p>
+          <p className="mt-4 max-w-[19rem] text-[13.5px] leading-relaxed text-primary-foreground/80 md:max-w-[28rem] md:text-[15px]">Upload your pathology report and understand it in plain language — across Allopathy and five AYUSH systems.</p>
+          <div className="mt-6 flex gap-2 md:mt-9 md:gap-3">
             {[{ icon: FileText, label: "Scan report" }, { icon: Sparkles, label: "AI explains" }, { icon: BellRing, label: "Test reminder" }].map(({ icon: Icon, label }) => (
-              <div className="flex-1 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 p-3" key={label}><Icon className="h-4 w-4" /><p className="mt-2 text-[11px] font-semibold leading-tight">{label}</p></div>
+              <div className="flex-1 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 p-3 md:p-4" key={label}><Icon className="h-4 w-4" /><p className="mt-2 text-[11px] font-semibold leading-tight md:text-[12px]">{label}</p></div>
             ))}
           </div>
         </div>
 
-        <div className="flex-1 rounded-t-[2rem] bg-background px-6 pb-10 pt-7">
+        <div className="flex-1 rounded-t-[2rem] bg-background px-6 pb-10 pt-7 md:flex md:items-center md:rounded-none md:px-8 md:py-12 lg:px-10 xl:px-14">
           {step === "phone" ? (
-            <form onSubmit={sendOtp}>
-              <h2 className="text-lg font-bold tracking-tight">Sign in with your mobile number</h2>
+            <form className="animate-fade-in w-full md:mx-auto md:max-w-[420px]" onSubmit={sendOtp}>
+              <h2 className="text-lg font-bold tracking-tight md:text-[22px]">Sign in with your mobile number</h2>
               <p className="mt-1 text-[13px] text-muted-foreground">We&apos;ll send a 6-digit OTP. No passwords to remember.</p>
               <div className="mt-6">
                 <label className="text-[12px] font-semibold text-muted-foreground" htmlFor="phone">Mobile number</label>
@@ -82,11 +82,11 @@ function LoginPage() {
               <button className="tap mt-6 h-13 w-full rounded-2xl bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-50" disabled={!phoneValid || !consentGiven || isSubmitting} type="submit">{isSubmitting ? "Sending…" : "Send OTP"}</button>
             </form>
           ) : (
-            <form onSubmit={verifyOtp}>
-              <h2 className="text-lg font-bold tracking-tight">Enter the 6-digit code</h2>
+            <form className="animate-fade-in w-full md:mx-auto md:max-w-[420px]" onSubmit={verifyOtp}>
+              <h2 className="text-lg font-bold tracking-tight md:text-[22px]">Enter the 6-digit code</h2>
               <p className="mt-1 text-[13px] text-muted-foreground">Sent to +91 {phone.slice(0, 5)} {phone.slice(5)}</p>
               <div className="relative mt-7">
-                <div aria-hidden className="flex justify-center gap-2">{Array.from({ length: 6 }).map((_, index) => <span className={`grid h-13 w-11 place-items-center rounded-xl border border-input bg-card text-lg font-bold ${otp.length === index ? "border-primary ring-2 ring-primary/15" : ""}`} key={index}>{otp[index] ?? ""}</span>)}</div>
+                <div aria-hidden className="flex justify-center gap-2 max-[359px]:gap-1.5">{Array.from({ length: 6 }).map((_, index) => <span className={`grid h-13 w-11 place-items-center rounded-xl border border-input bg-card text-lg font-bold max-[359px]:w-10 ${otp.length === index ? "border-primary ring-2 ring-primary/15" : ""}`} key={index}>{otp[index] ?? ""}</span>)}</div>
                 <input aria-label="6-digit verification code" autoComplete="one-time-code" className="absolute inset-0 h-full w-full opacity-0" inputMode="numeric" maxLength={6} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} value={otp} />
               </div>
               <p className="mt-4 text-center text-[12px] text-muted-foreground">Didn&apos;t get it? <button className="font-semibold text-primary" onClick={() => setStep("phone")} type="button">Resend OTP</button></p>

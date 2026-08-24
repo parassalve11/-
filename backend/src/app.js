@@ -5,6 +5,7 @@ import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { adminRouter } from "./routes/admin.js";
 import { authRouter } from "./routes/auth.js";
+import { chatRouter } from "./routes/chat.js";
 import { internalRouter } from "./routes/internal.js";
 import { limsRouter } from "./routes/lims.js";
 import { reportsRouter } from "./routes/reports.js";
@@ -29,6 +30,7 @@ function createApp() {
   app.use("/api/auth", authRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/reports", reportsRouter);
+  app.use("/api/chat", chatRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/lims/v1", limsRouter);
   app.use("/api/webhooks", internalRouter);

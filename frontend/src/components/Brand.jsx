@@ -1,4 +1,22 @@
-import { HeartPulse } from "lucide-react";
+function LogoMark({ className }) {
+  // Health pulse crossed with a leaf sprout — Allopathy meeting AYUSH.
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path
+        d="M3 13h3l2-4 3 8 2.5-5 1.5 1H21"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16.5 8.5c1.8-1.8 4-1.6 4-1.6s.2 2.2-1.6 4c-1.2 1.2-2.9 1.1-2.9 1.1s-.7-2.3.5-3.5z"
+        fill="currentColor"
+        opacity="0.9"
+      />
+    </svg>
+  );
+}
 
 function Brand({ inverted = false, compact = false }) {
   return (
@@ -11,7 +29,7 @@ function Brand({ inverted = false, compact = false }) {
           inverted ? "bg-white/14 text-white" : "bg-primary text-primary-foreground"
         }`}
       >
-        <HeartPulse className={compact ? "h-[18px] w-[18px]" : "h-5 w-5"} strokeWidth={2.5} />
+        <LogoMark className={compact ? "h-[18px] w-[18px]" : "h-5 w-5"} />
       </span>
       <span>
         <strong className={`block font-extrabold tracking-tight ${compact ? "text-[16px]" : "text-[19px]"}`}>
@@ -27,4 +45,4 @@ function Brand({ inverted = false, compact = false }) {
   );
 }
 
-export { Brand };
+export { Brand, LogoMark };

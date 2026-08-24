@@ -10,7 +10,7 @@ async function startServer() {
     autoIndex: env.NODE_ENV !== "production"
   });
   const app = createApp();
-  const server = app.listen(env.PORT, () => {
+  const server = app.listen(env.PORT, "0.0.0.0", () => {
     console.info(`Swasthya API listening on http://localhost:${env.PORT}`);
   });
   const reminderTask = startReminderCron();
