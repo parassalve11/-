@@ -29,3 +29,7 @@ tmp/
 *.pem
 *.key
 service-account*.json
+frontend/AGENTS.md
+.gitignore
+Swassthya-output.md
+Swassthya-output.txt
