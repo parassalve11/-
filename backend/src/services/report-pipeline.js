@@ -1,11 +1,15 @@
 import {
-  MEDICAL_DISCLAIMER
+  DEFAULT_LANGUAGE,
+  MEDICAL_DISCLAIMER,
+  languageName
 } from "../shared/index.js";
 import { env } from "../config/env.js";
 import { AppError } from "../lib/app-error.js";
 import { decryptPii, encryptPii } from "../lib/pii-crypto.js";
 import { ReportModel } from "../models/Report.js";
+import { UserModel } from "../models/User.js";
 import { calculateFollowUpDate } from "./follow-up.js";
+import { resolveLearningResources } from "./health-resources.js";
 import { scheduleReportWebhookDelivery } from "./lims-webhooks.js";
 import { getMedicalAiService } from "./medical-ai.js";
 import {
@@ -16,7 +20,8 @@ import {
 } from "./medical-safety.js";
 import { sendCriticalAlert } from "./notifications.js";
 import { getStorageService } from "./storage.js";
-function buildAiSummary(status, interpretation, modelUsed, generatedAt = /* @__PURE__ */ new Date()) {
+function buildAiSummary(status, interpretation, modelUsed, options = {}) {
+  const { generatedAt = /* @__PURE__ */ new Date(), parameters = [], reportType = null, language = DEFAULT_LANGUAGE } = options;
   let explanation = interpretation.explanation;
   if (status === "Critical" && !/seek immediate medical attention/i.test(explanation)) {
     explanation = `Seek immediate medical attention. ${explanation}`;
@@ -25,7 +30,18 @@ function buildAiSummary(status, interpretation, modelUsed, generatedAt = /* @__P
     explanation,
     status,
     disclaimer: MEDICAL_DISCLAIMER,
+    dietPlan: interpretation.dietPlan,
+    lifestylePlan: interpretation.lifestylePlan,
+    medicationDiscussion: interpretation.medicationDiscussion,
+    // Links come from our own catalogue, keyed by the topics the model named
+    // and by the parameters actually printed on the report.
+    learningResources: resolveLearningResources({
+      topics: interpretation.learningTopics,
+      parameters,
+      reportType
+    }),
     pathyGuidance: interpretation.pathyGuidance,
+    language,
     modelUsed,
     generatedAt: generatedAt.toISOString()
   };
@@ -75,28 +91,30 @@ async function processReport(reportId) {
     }
     const parameters = enforceDeterministicFlags(extractedParameters);
     const status = statusFromParameters(parameters);
-    let interpretation = await aiService.interpret(report.id, {
+    // The explanation is written in the patient's chosen language, so the
+    // interpretation prompt needs to know which one that is.
+    const owner = await UserModel.findById(report.userId).select("language").lean();
+    const language = owner?.language ?? DEFAULT_LANGUAGE;
+    const interpretationContext = {
       patientContext: {
         age: header.age,
         gender: header.gender,
         reportType: header.reportType
       },
       parameters,
-      deterministicStatus: status
-    });
+      deterministicStatus: status,
+      language: languageName(language)
+    };
+    let interpretation = await aiService.interpret(report.id, interpretationContext);
     if (containsUnsafeMedicalAdvice(interpretation)) {
-      interpretation = await aiService.interpret(report.id, {
-        patientContext: {
-          age: header.age,
-          gender: header.gender,
-          reportType: header.reportType
-        },
-        parameters,
-        deterministicStatus: status
-      });
+      interpretation = await aiService.interpret(report.id, interpretationContext);
     }
     const safeInterpretation = containsUnsafeMedicalAdvice(interpretation) ? safeFallbackGuidance(status) : interpretation;
-    const aiSummary = buildAiSummary(status, safeInterpretation, aiService.interpretationModel);
+    const aiSummary = buildAiSummary(status, safeInterpretation, aiService.interpretationModel, {
+      parameters,
+      reportType: header.reportType,
+      language
+    });
     const medicalData = { header, parameters, aiSummary };
     const hasCriticalValues = status === "Critical";
     report.reportType = header.reportType ?? report.reportType ?? "Pathology Report";

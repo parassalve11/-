@@ -14,7 +14,7 @@ function ReportList({ reports, isLoading, isError, onSelect, onUpload }) {
       <li className="h-full" key={report.id}>
         <button className="tap block h-full w-full rounded-3xl border border-border bg-card p-4 text-left shadow-card" onClick={() => onSelect(report.id)} type="button">
           <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-            <span className="min-w-0"><span className="block truncate text-[15px] font-extrabold tracking-tight">{report.reportType ?? "Pathology report"}</span><span className="mt-0.5 block truncate text-[12px] text-muted-foreground">Swasthya secure report</span></span>
+            <span className="min-w-0"><span className="block truncate text-[15px] font-extrabold tracking-tight">{report.reportType ?? "Pathology report"}</span><span className="mt-0.5 block truncate text-[12px] text-muted-foreground">Swasthya AI secure report</span></span>
             {report.aiStatus ? <StatusBadge status={report.aiStatus} /> : <StatusBadge processing status={report.processingStatus} />}
           </span>
           <span className="mt-3 flex items-center justify-between border-t border-border pt-3"><span className="text-[12px] font-semibold text-muted-foreground">{formatDate(report.createdAt)}</span><span className="inline-flex items-center gap-1 text-[12px] font-bold text-primary">Read explanation <ChevronRight className="h-3.5 w-3.5" /></span></span>

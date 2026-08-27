@@ -17,9 +17,25 @@ const labParameterSchema = z.object({
 const parsedParametersSchema = z.object({
   parameters: z.array(labParameterSchema).max(300)
 });
+// Diet, lifestyle, and medication guidance are separate fields rather than one
+// prose blob so the app can lay each out as its own card and the safety filter
+// can inspect them individually.
+const dietPlanSchema = z.object({
+  emphasise: z.array(z.string().min(3).max(200)).max(8),
+  limit: z.array(z.string().min(3).max(200)).max(8),
+  note: z.string().min(10).max(600)
+});
 const interpretationSchema = z.object({
   explanation: z.string().min(20).max(4e3),
   status: z.enum(["Normal", "Borderline", "Critical"]),
+  dietPlan: dietPlanSchema,
+  lifestylePlan: z.array(z.string().min(5).max(300)).max(8),
+  // Deliberately non-prescriptive: the classes of treatment a clinician might
+  // review, and what to ask them. Never a drug name or a dose.
+  medicationDiscussion: z.string().min(20).max(1200),
+  // Topic keywords only. Links are resolved from a curated catalogue in
+  // `health-resources.js` so the model can never invent a URL.
+  learningTopics: z.array(z.string().min(3).max(60)).max(6),
   pathyGuidance: z.object({
     ayurveda: z.string().min(10).max(1500),
     naturopathy: z.string().min(10).max(1500),
@@ -30,6 +46,7 @@ const interpretationSchema = z.object({
   })
 });
 export {
+  dietPlanSchema,
   interpretationSchema,
   labParameterSchema,
   parsedHeaderSchema,

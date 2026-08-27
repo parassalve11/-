@@ -16,14 +16,19 @@ const PARAMETERS_SYSTEM_PROMPT = `Extract pathology test rows from OCR text.
 Return numeric results only when a numeric value is explicitly present.
 Keep the printed unit and reference range. Classify the printed result as normal, low, high, or critical, but do not invent missing ranges.`;
 const INTERPRETATION_SYSTEM_PROMPT = `You are a compassionate, cautious medical explainer, not a prescribing doctor.
-Produce a plain-language explanation of 4-6 sentences and concise guidance across all six requested systems.
+Produce a plain-language explanation of 4-6 sentences, a practical diet and lifestyle plan, a non-prescriptive note on treatment, and concise guidance across all six requested systems.
 Rules:
 - Never name a specific prescription drug or provide a dosage.
 - Never tell the patient to start, stop, increase, or decrease medication.
 - Give only general lifestyle and dietary principles.
+- dietPlan.emphasise and dietPlan.limit are short, concrete, everyday Indian food items or habits — not nutrients in the abstract.
+- lifestylePlan items are single actionable habits, each one sentence.
+- medicationDiscussion describes only what the patient should ask a licensed practitioner and, at most, broad categories of care they may review. It must contain no drug name, no brand, and no dose.
+- learningTopics are 2-5 lowercase keywords describing what the patient should read or watch about (for example "diabetes", "cholesterol", "nutrition"). Never output a URL.
 - Defer actionable medical decisions to a licensed practitioner.
 - If any input parameter is critical, clearly instruct the patient to seek immediate medical attention.
-- Do not include a legal disclaimer; the backend appends the exact required text.`;
+- Do not include a legal disclaimer; the backend appends the exact required text.
+- Write every patient-facing string in the language named by context.language. Keep medical parameter names in English so they can be matched to the printed report.`;
 class OpenAiMedicalService {
   interpretationModel = env.OPENAI_INTERPRETATION_MODEL;
   client;
@@ -205,9 +210,44 @@ class MockMedicalService {
       allopathy: "Review the complete report with a licensed medical practitioner. Follow-up tests and treatment decisions require clinical context."
     };
     const criticalSentence = status === "Critical" ? " One or more values may be dangerous, so seek immediate medical attention." : "";
+    // The mock keeps the same shape as the live model so the UI can be built and
+    // reviewed end to end without an API key.
+    const flagged = (context.parameters ?? []).filter((parameter) => parameter.flag !== "normal");
     const output = interpretationSchema.parse({
-      explanation: `This report is classified as ${status.toLowerCase()} based on the extracted laboratory ranges.${criticalSentence} The result should be reviewed together with symptoms, medical history, and the original report. A certified practitioner can decide whether further assessment is needed.`,
+      explanation: `This report is classified as ${status.toLowerCase()} based on the extracted laboratory ranges.${criticalSentence} ${flagged.length > 0 ? `${flagged.length} value${flagged.length === 1 ? " is" : "s are"} outside the printed reference range.` : "All extracted values sit inside their printed reference ranges."} The result should be reviewed together with symptoms, medical history, and the original report. A certified practitioner can decide whether further assessment is needed.`,
       status,
+      dietPlan: {
+        emphasise: [
+          "Seasonal vegetables and a fruit with breakfast",
+          "Whole grains such as jowar, bajra, or hand-pounded rice",
+          "Dal, curd, paneer, or eggs at two meals a day",
+          "Six to eight glasses of plain water through the day"
+        ],
+        limit: [
+          "Deep-fried snacks and bakery items",
+          "Sweets, sugary tea, and packaged juices",
+          "Papad, pickle, and other high-salt sides"
+        ],
+        note: "These are general balanced-plate principles for this report. A registered dietitian can size the portions to your build, activity, and any condition you already live with."
+      },
+      lifestylePlan: [
+        "Walk briskly for 30 minutes on most days of the week",
+        "Keep a fixed sleep and wake time, aiming for seven to eight hours",
+        "Take a five-minute slow-breathing break in the afternoon",
+        "Book the repeat test on the date your doctor suggests"
+      ],
+      medicationDiscussion: "This summary does not recommend any medicine. Carry the original report to a licensed practitioner, mention everything you already take including supplements and traditional preparations, and ask whether these values call for treatment or only for monitoring and a repeat test.",
+      learningTopics: [
+        ...new Set(
+          [
+            ...flagged.map((parameter) => parameter.name),
+            context.patientContext?.reportType ?? "nutrition",
+            "lifestyle"
+          ]
+            .map((topic) => String(topic).toLowerCase().trim().slice(0, 60))
+            .filter((topic) => topic.length >= 3)
+        )
+      ].slice(0, 5),
       pathyGuidance: guidance
     });
     await createAuditEvent({

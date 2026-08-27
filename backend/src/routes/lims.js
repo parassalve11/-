@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   getLimsOpenApi,
   getLimsReportStatus,
+  getLimsSubscription,
   submitLimsReport,
 } from "../controllers/lims.controller.js";
 import { requireLimsApiKey } from "../middleware/lims-auth.js";
@@ -17,5 +18,6 @@ limsRouter.use((_request, response, next) => {
   next();
 });
 limsRouter.use(requireLimsApiKey);
+limsRouter.get("/subscription", getLimsSubscription);
 limsRouter.post("/reports", limsReportUpload.single("file"), submitLimsReport);
 limsRouter.get("/reports/:id/status", getLimsReportStatus);

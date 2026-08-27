@@ -81,7 +81,7 @@ function RemindersArt({ className, label = "Reminders & privacy" }) {
   );
 }
 
-function ChatWelcomeArt({ className, label = "Ask Swasthya" }) {
+function ChatWelcomeArt({ className, label = "Ask Swasthya AI" }) {
   return (
     <Art className={className} label={label}>
       <ellipse cx="100" cy="142" fill={PS} rx="66" ry="9" opacity="0.7" />

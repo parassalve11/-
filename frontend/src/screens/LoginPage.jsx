@@ -1,9 +1,14 @@
+"use client";
+
 import { BellRing, FileText, Phone, ShieldCheck, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { PatientShell } from "../components/layout/PatientShell";
+import { PhotoCard } from "../components/media/PhotoCard";
+import { Wordmark } from "../components/Brand";
 import { useAppDispatch } from "../hooks";
 import { apiRequest } from "../lib/api";
+import { AUTH_IMAGES } from "../lib/images";
 import { sessionEstablished } from "../store";
 
 function LoginPage() {
@@ -47,24 +52,50 @@ function LoginPage() {
     } finally { setIsSubmitting(false); }
   }
 
+  const [hero, lab, wellbeing] = AUTH_IMAGES;
+
   return (
     <PatientShell bottomNav={false}>
       <div className="flex min-h-screen flex-col sm:min-h-[812px] md:grid md:min-h-[38rem] md:grid-cols-[1.08fr_0.92fr] lg:min-h-[40rem]">
-        <div className="gradient-clinical relative px-6 pb-10 pt-14 text-primary-foreground md:flex md:flex-col md:justify-center md:px-8 md:pb-14 md:pt-14 lg:px-12 xl:px-16">
-          <div className="inline-flex self-start items-center gap-2 rounded-full bg-primary-foreground/12 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"><ShieldCheck className="h-3.5 w-3.5" /> DPDP-compliant</div>
-          <h1 className="mt-5 text-[34px] font-extrabold leading-[1.05] tracking-tight md:text-[42px] lg:text-[48px]">Swasthya</h1>
+        {/* The hero photo sits under the gradient rather than beside it, so the
+            panel keeps its brand colour even when the CDN image never arrives. */}
+        <div className="gradient-clinical relative isolate overflow-hidden px-6 pb-10 pt-14 text-primary-foreground md:flex md:flex-col md:justify-center md:px-8 md:pb-14 md:pt-14 lg:px-12 xl:px-16">
+          <PhotoCard
+            className="absolute inset-0 -z-10"
+            image={hero}
+            imageClassName="opacity-25 mix-blend-luminosity"
+            rounded=""
+          />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-br from-transparent via-transparent to-black/25" />
+
+          <div className="inline-flex self-start items-center gap-2 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] backdrop-blur"><ShieldCheck className="h-3.5 w-3.5" /> DPDP-compliant</div>
+          <h1 className="mt-5 flex flex-wrap items-center gap-x-3 text-[34px] font-extrabold leading-[1.05] tracking-tight md:text-[42px] lg:text-[48px]">
+            Swasthya
+            <span className="rounded-xl bg-primary-foreground/20 px-2.5 py-0.5 text-[26px] tracking-[0.04em] backdrop-blur md:text-[32px] lg:text-[36px]">AI</span>
+          </h1>
           <p className="mt-1 font-marathi text-[15px] text-primary-foreground/80 md:text-[17px]">तुमचा रिपोर्ट, सोप्या भाषेत</p>
-          <p className="mt-4 max-w-[19rem] text-[13.5px] leading-relaxed text-primary-foreground/80 md:max-w-[28rem] md:text-[15px]">Upload your pathology report and understand it in plain language — across Allopathy and five AYUSH systems.</p>
+          <p className="mt-4 max-w-[19rem] text-[13.5px] leading-relaxed text-primary-foreground/85 md:max-w-[28rem] md:text-[15px]">Upload a pathology or sonography report and understand it in your own language — across Allopathy and five AYUSH systems.</p>
+
           <div className="mt-6 flex gap-2 md:mt-9 md:gap-3">
             {[{ icon: FileText, label: "Scan report" }, { icon: Sparkles, label: "AI explains" }, { icon: BellRing, label: "Test reminder" }].map(({ icon: Icon, label }) => (
-              <div className="flex-1 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 p-3 md:p-4" key={label}><Icon className="h-4 w-4" /><p className="mt-2 text-[11px] font-semibold leading-tight md:text-[12px]">{label}</p></div>
+              <div className="flex-1 rounded-2xl border border-primary-foreground/20 bg-primary-foreground/10 p-3 backdrop-blur md:p-4" key={label}><Icon className="h-4 w-4" /><p className="mt-2 text-[11px] font-semibold leading-tight md:text-[12px]">{label}</p></div>
             ))}
+          </div>
+
+          <div className="mt-6 hidden gap-3 md:grid md:grid-cols-2">
+            <PhotoCard className="h-24 lg:h-28" image={lab} overlay rounded="rounded-2xl">
+              <p className="px-3 pb-2 pt-[4.25rem] text-[11px] font-bold text-white lg:pt-[5.25rem]">NABL-grade lab reports</p>
+            </PhotoCard>
+            <PhotoCard className="h-24 lg:h-28" image={wellbeing} overlay rounded="rounded-2xl">
+              <p className="px-3 pb-2 pt-[4.25rem] text-[11px] font-bold text-white lg:pt-[5.25rem]">Diet you can actually follow</p>
+            </PhotoCard>
           </div>
         </div>
 
         <div className="flex-1 rounded-t-[2rem] bg-background px-6 pb-10 pt-7 md:flex md:items-center md:rounded-none md:px-8 md:py-12 lg:px-10 xl:px-14">
           {step === "phone" ? (
             <form className="animate-fade-in w-full md:mx-auto md:max-w-[420px]" onSubmit={sendOtp}>
+              <div className="mb-6 md:hidden"><Wordmark /></div>
               <h2 className="text-lg font-bold tracking-tight md:text-[22px]">Sign in with your mobile number</h2>
               <p className="mt-1 text-[13px] text-muted-foreground">We&apos;ll send a 6-digit OTP. No passwords to remember.</p>
               <div className="mt-6">

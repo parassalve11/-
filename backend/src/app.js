@@ -1,8 +1,9 @@
 import { MEDICAL_DISCLAIMER } from "./shared/index.js";
 import cors from "cors";
 import express from "express";
-import { env } from "./config/env.js";
+import { isAllowedOrigin } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { serverTiming } from "./middleware/timing.js";
 import { adminRouter } from "./routes/admin.js";
 import { authRouter } from "./routes/auth.js";
 import { chatRouter } from "./routes/chat.js";
@@ -13,9 +14,18 @@ import { usersRouter } from "./routes/users.js";
 function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  app.use(serverTiming);
   app.use(
     cors({
-      origin: env.CLIENT_URL,
+      origin(origin, callback) {
+        // Requests with no Origin header (health checks, curl, server-to-server)
+        // are not governed by the browser's same-origin policy, so let them pass.
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        callback(null, isAllowedOrigin(origin));
+      },
       credentials: true
     })
   );

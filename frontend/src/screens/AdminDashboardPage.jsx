@@ -36,7 +36,7 @@ function AdminDashboardPage({ token }) {
   }
 
   return <PatientShell activeView="insights" bottomNav navigationItems={adminNavigation} onNavigate={(view) => { if (view === "signout") dispatch(signedOut()); }} workspaceLabel="Operations">
-    <ScreenHeader onBack={() => dispatch(signedOut())} subtitle="Swasthya operations · Pune" title="Lab insights" />
+    <ScreenHeader onBack={() => dispatch(signedOut())} subtitle="Swasthya AI operations · Pune" title="Lab insights" />
     <div className="space-y-4 px-5 md:px-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 lg:px-10">
       {analyticsQuery.isError && <p className="rounded-2xl bg-destructive-soft p-4 text-[12px] text-destructive lg:col-span-2">Analytics could not be loaded.</p>}
       <div className="grid grid-cols-2 gap-3 lg:col-span-2"><StatCard icon={Users} label="Patients onboarded" loading={analyticsQuery.isLoading} value={analytics?.summary.uniquePatients ?? 0} /><StatCard icon={TrendingUp} label="Reports vs last month" loading={analyticsQuery.isLoading} success value={`${growth >= 0 ? "+" : ""}${growth.toFixed(1)}%`} /></div>

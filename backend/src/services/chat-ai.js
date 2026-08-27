@@ -2,11 +2,11 @@ import OpenAI from "openai";
 
 import { env } from "../config/env.js";
 import { AppError } from "../lib/app-error.js";
-import { MEDICAL_DISCLAIMER } from "../shared/index.js";
+import { DEFAULT_LANGUAGE, MEDICAL_DISCLAIMER, languageName } from "../shared/index.js";
 import { createAuditEvent } from "./audit.js";
 import { containsUnsafeText } from "./medical-safety.js";
 
-const CHAT_SYSTEM_PROMPT = `You are Swasthya's compassionate, cautious health assistant — not a prescribing doctor.
+const CHAT_SYSTEM_PROMPT = `You are Swasthya AI's compassionate, cautious health assistant — not a prescribing doctor.
 Your job is to help patients understand their pathology reports and general wellbeing in plain, warm language.
 Rules:
 - Never name a specific prescription drug or provide a dosage.
@@ -16,7 +16,8 @@ Rules:
 - If the report context contains any critical value, clearly urge the patient to seek immediate medical attention.
 - Keep replies concise (2-5 sentences) unless the patient asks for more. Be encouraging and never alarmist.
 - Do not include a legal disclaimer; the app appends the required text.
-- Only answer health, wellbeing, and report-related questions; politely decline anything unrelated.`;
+- Only answer health, wellbeing, and report-related questions; politely decline anything unrelated.
+- Reply in the patient's chosen language, which is named in the context message. Keep laboratory parameter names in English so they can be matched to the printed report.`;
 
 const SAFE_FALLBACK_REPLY =
   "To keep you safe, I can't give specific medication or dosage guidance. For anything involving medicines or changing a treatment, please consult a licensed medical practitioner who can review your full history. I'm glad to explain what your report values mean in general terms.";
@@ -53,10 +54,13 @@ class OpenAiChatService {
     }
     this.client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
   }
-  async reply({ reportId, messages, reportContext }) {
+  async reply({ reportId, messages, reportContext, language = DEFAULT_LANGUAGE }) {
     const input = [
       { role: "system", content: CHAT_SYSTEM_PROMPT },
-      { role: "system", content: `Patient report context:\n${contextToPrompt(reportContext)}` },
+      {
+        role: "system",
+        content: `Patient's chosen language: ${languageName(language)}.\nPatient report context:\n${contextToPrompt(reportContext)}`
+      },
       ...messages.map((message) => ({ role: message.role, content: message.content }))
     ];
     try {

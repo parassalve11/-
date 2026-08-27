@@ -18,7 +18,7 @@ const slides = [
   {
     Art: ScanReportArt,
     title: "Scan your report",
-    body: "Snap a photo or upload a PDF of any pathology report. Swasthya reads it securely for you.",
+    body: "Snap a photo or upload a PDF of any pathology report. Swasthya AI reads it securely for you.",
   },
   {
     Art: AiExplainsArt,
@@ -119,7 +119,7 @@ function OnboardingPage({ token, user }) {
               <div className="mt-4"><p className="text-[12px] font-semibold text-muted-foreground">Gender</p><div className="mt-2 grid grid-cols-3 gap-2">{genders.map((option) => <button className={`tap rounded-2xl border px-2 py-3 text-[13px] font-bold ${gender === option ? "border-primary bg-primary-soft text-primary" : "border-input bg-background text-muted-foreground"}`} key={option} onClick={() => setGender(option)} type="button">{option}</button>)}</div></div>
             </>}
           </div>
-          <p className="mt-4 flex items-start gap-2 px-1 text-[11.5px] leading-relaxed text-muted-foreground md:mx-auto md:max-w-[720px]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Your name and number are encrypted at rest. Swasthya stores only what is needed to read your reports, and you can erase everything from Profile at any time.</p>
+          <p className="mt-4 flex items-start gap-2 px-1 text-[11.5px] leading-relaxed text-muted-foreground md:mx-auto md:max-w-[720px]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />Your name and number are encrypted at rest. Swasthya AI stores only what is needed to read your reports, and you can erase everything from Profile at any time.</p>
           {error && <p className="mt-4 rounded-2xl bg-destructive-soft px-4 py-3 text-[12px] text-destructive md:mx-auto md:max-w-[720px]" role="alert">{error}</p>}
         </div>
         <div className="px-5 pb-8 pt-4 md:mx-auto md:w-full md:max-w-[768px] md:px-6"><button className="tap h-13 w-full rounded-2xl bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-50" disabled={!ready || isSubmitting} type="submit">{isSubmitting ? "Saving…" : "Continue to dashboard"}</button></div>

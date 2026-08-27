@@ -7,6 +7,14 @@ const optionalJwtSecret = z.preprocess(
   (value) => value === "" ? void 0 : value,
   z.string().min(32, "JWT_SECRET must contain at least 32 characters").optional()
 );
+// CLIENT_URL holds the browser origins allowed through CORS. It accepts one
+// origin or a comma-separated list, and an entry may use `*` as a wildcard for a
+// single hostname label so that Vercel preview deployments, whose URLs are
+// generated per branch, are covered by one pattern.
+const ORIGIN_PATTERN = /^https?:\/\/[a-z0-9*.-]+(:\d+)?$/i;
+function splitOrigins(value) {
+  return value.split(",").map((entry) => entry.trim().replace(/\/+$/, "")).filter(Boolean);
+}
 const booleanFromString = z.preprocess((value) => {
   if (value === "true") return true;
   if (value === "false") return false;
@@ -15,7 +23,13 @@ const booleanFromString = z.preprocess((value) => {
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4e3),
-  CLIENT_URL: z.string().url().default("http://localhost:3000"),
+  CLIENT_URL: z.string().default("http://localhost:3000").refine(
+    (value) => {
+      const origins = splitOrigins(value);
+      return origins.length > 0 && origins.every((origin) => ORIGIN_PATTERN.test(origin));
+    },
+    "CLIENT_URL must be an origin, or a comma-separated list of origins, such as https://app.example.com,http://localhost:3000"
+  ),
   MONGODB_URI: z.string().min(1).default("mongodb://localhost:27017/swasthya"),
   JWT_SECRET: optionalJwtSecret,
   JWT_EXPIRES_IN: z.string().default("7d"),
@@ -62,6 +76,23 @@ if (!parsed.success) {
   throw new Error(`Invalid server configuration: ${z.prettifyError(parsed.error)}`);
 }
 const env = parsed.data;
+function toOriginMatcher(origin) {
+  if (!origin.includes("*")) {
+    const expected = origin.toLowerCase();
+    return (candidate) => candidate.toLowerCase() === expected;
+  }
+  // Escape every regex metacharacter except `*`, then let `*` stand for one
+  // hostname label. Keeping the wildcard dot-free stops `https://*.example.com`
+  // from also matching a deeper host an attacker controls.
+  const source = origin.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[a-z0-9-]+");
+  const pattern = new RegExp(`^${source}$`, "i");
+  return (candidate) => pattern.test(candidate);
+}
+const clientOrigins = splitOrigins(env.CLIENT_URL);
+const clientOriginMatchers = clientOrigins.map(toOriginMatcher);
+function isAllowedOrigin(origin) {
+  return clientOriginMatchers.some((matches) => matches(origin));
+}
 function assertRuntimeConfiguration() {
   if (env.NODE_ENV !== "production") {
     return;
@@ -114,5 +145,7 @@ function assertRuntimeConfiguration() {
 }
 export {
   assertRuntimeConfiguration,
-  env
+  clientOrigins,
+  env,
+  isAllowedOrigin
 };

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AppError } from "../lib/app-error.js";
 import { createBlindIndex, encryptPii } from "../lib/pii-crypto.js";
 import { normalizePhone } from "../lib/phone.js";
+import { LabPartnerModel, partnerSubscription } from "../models/LabPartner.js";
 import { ReportModel } from "../models/Report.js";
 import { UserModel } from "../models/User.js";
 import { extensionForMimeType, validateReportBytes } from "../services/report-file.js";
@@ -63,6 +64,32 @@ function parseMetadata(value) {
   }
 }
 
+// Seats are the unit a lab buys. The guarded `$inc` is what makes the quota
+// real: two concurrent submissions cannot both take the last seat, because the
+// condition and the increment happen in one atomic update.
+async function claimPartnerSeat(partnerId) {
+  const partner = await LabPartnerModel.findOneAndUpdate(
+    { _id: partnerId, active: true, $expr: { $lt: ["$seatsUsed", "$seatsPurchased"] } },
+    { $inc: { seatsUsed: 1 } },
+    { new: true },
+  );
+
+  if (!partner) {
+    throw new AppError(
+      402,
+      "LIMS_SEAT_QUOTA_EXCEEDED",
+      "This Swasthya AI package has no seats left. Add seats or upgrade the plan to onboard more patients.",
+    );
+  }
+}
+
+function releasePartnerSeat(partnerId) {
+  return LabPartnerModel.updateOne(
+    { _id: partnerId, seatsUsed: { $gt: 0 } },
+    { $inc: { seatsUsed: -1 } },
+  );
+}
+
 async function resolvePatient(metadata, partnerId) {
   const phone = normalizePhone(metadata.patient.phone);
   const phoneHash = createBlindIndex(phone);
@@ -70,6 +97,25 @@ async function resolvePatient(metadata, partnerId) {
     "+phoneEncrypted +phoneHash +nameEncrypted +emailEncrypted",
   );
 
+  // A seat is spent the first time this partner brings a patient onto Swasthya
+  // AI. Repeat reports for that patient, and patients already claimed by
+  // another partner, cost nothing.
+  const claimsSeat = !user || !user.labPartnerId;
+  if (claimsSeat) {
+    await claimPartnerSeat(partnerId);
+  }
+
+  try {
+    return await attachPatient({ user, metadata, partnerId, phone, phoneHash });
+  } catch (error) {
+    if (claimsSeat) {
+      await releasePartnerSeat(partnerId).catch(() => {});
+    }
+    throw error;
+  }
+}
+
+async function attachPatient({ user, metadata, partnerId, phone, phoneHash }) {
   if (!user) {
     try {
       user = await UserModel.create({
@@ -134,6 +180,18 @@ function limsReportKey(partnerId, mimeType) {
 
 export function getLimsOpenApi(_request, response) {
   response.sendFile(openApiPath);
+}
+
+// Lets a LIMS vendor show its own operators how many package seats are left
+// without needing a Swasthya AI login.
+export async function getLimsSubscription(request, response) {
+  const partner = await LabPartnerModel.findById(request.limsPartner.partnerId);
+
+  if (!partner) {
+    throw new AppError(404, "LIMS_PARTNER_NOT_FOUND", "The partner account was not found.");
+  }
+
+  response.json({ subscription: partnerSubscription(partner) });
 }
 
 export async function submitLimsReport(request, response) {

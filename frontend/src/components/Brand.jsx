@@ -18,7 +18,27 @@ function LogoMark({ className }) {
   );
 }
 
-function Brand({ inverted = false, compact = false }) {
+// "AI" is set in its own pill rather than as plain text: at 16px the two
+// letters disappear next to "Swasthya", and the product name has to read as
+// one unit at a glance.
+function Wordmark({ compact = false, inverted = false }) {
+  return (
+    <strong
+      className={`flex items-center gap-1.5 font-extrabold tracking-tight ${compact ? "text-[16px]" : "text-[19px]"}`}
+    >
+      Swasthya
+      <span
+        className={`rounded-md px-1.5 py-px font-extrabold leading-tight tracking-[0.06em] ${
+          compact ? "text-[10px]" : "text-[11px]"
+        } ${inverted ? "bg-white/20 text-white" : "bg-primary text-primary-foreground"}`}
+      >
+        AI
+      </span>
+    </strong>
+  );
+}
+
+function Brand({ inverted = false, compact = false, tagline = "Reports made understandable" }) {
   return (
     <a
       className={`inline-flex items-center gap-3 ${inverted ? "text-primary-foreground" : "text-foreground"}`}
@@ -32,12 +52,10 @@ function Brand({ inverted = false, compact = false }) {
         <LogoMark className={compact ? "h-[18px] w-[18px]" : "h-5 w-5"} />
       </span>
       <span>
-        <strong className={`block font-extrabold tracking-tight ${compact ? "text-[16px]" : "text-[19px]"}`}>
-          Swasthya
-        </strong>
-        {!compact && (
-          <small className={`block text-[11px] ${inverted ? "text-white/65" : "text-muted-foreground"}`}>
-            Reports made understandable
+        <Wordmark compact={compact} inverted={inverted} />
+        {!compact && tagline && (
+          <small className={`mt-0.5 block text-[11px] ${inverted ? "text-white/65" : "text-muted-foreground"}`}>
+            {tagline}
           </small>
         )}
       </span>
@@ -45,4 +63,4 @@ function Brand({ inverted = false, compact = false }) {
   );
 }
 
-export { Brand, LogoMark };
+export { Brand, LogoMark, Wordmark };
