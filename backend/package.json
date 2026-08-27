@@ -8,7 +8,8 @@
     "start": "node src/index.js",
     "check": "node --check src/index.js",
     "test:ocr": "node scripts/ocr-smoke.js",
-    "partner:create": "node scripts/create-lab-partner.js"
+    "partner:create": "node scripts/create-lab-partner.js",
+    "admin:promote": "node scripts/promote-admin.js"
   },
   "dependencies": {
     "@google-cloud/vision": "^5.3.7",
